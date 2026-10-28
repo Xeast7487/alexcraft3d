@@ -3,6 +3,7 @@ import { NextRequest, NextResponse } from "next/server";
 const USERS: Record<string, string | undefined> = {
   alex:    process.env.ALEX_PASSWORD,
   vincent: process.env.VINCENT_PASSWORD,
+  mia:     process.env.MIA_PASSWORD,
 };
 
 export async function POST(req: NextRequest) {
