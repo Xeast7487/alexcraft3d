@@ -1,13 +1,16 @@
 import { supabase } from "@/lib/supabase";
 import { creerCommande } from "@/app/actions";
+import { getCurrentUser } from "@/lib/auth";
 import Link from "next/link";
 
 export const dynamic = "force-dynamic";
 
 export default async function NouvelleCommandePage() {
+  const user = await getCurrentUser();
   const { data: clients } = await supabase
     .from("ac3d_clients")
     .select("id, nom")
+    .eq("utilisateur", user)
     .order("nom");
 
   return (
