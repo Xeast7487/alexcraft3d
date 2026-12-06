@@ -92,6 +92,7 @@ export async function creerClient(formData: FormData) {
 
   if (error) throw new Error(error.message);
   revalidatePath("/clients");
+  revalidatePath("/commandes/new");
   redirect(`/clients/${data.id}`);
 }
 
