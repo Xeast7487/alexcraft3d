@@ -10,6 +10,7 @@ export function middleware(req: NextRequest) {
     pathname.startsWith("/suivi") ||
     pathname.startsWith("/api/login") ||
     pathname.startsWith("/api/devis") ||
+    pathname.startsWith("/api/v1") ||
     pathname.startsWith("/login") ||
     pathname.startsWith("/_next") ||
     pathname.startsWith("/favicon") ||
