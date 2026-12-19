@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { modifierCommande, supprimerCommande, modifierStatutCommande, genererLienSuivi } from "@/app/actions";
+import { modifierCommande, supprimerCommande, modifierStatutCommande, genererLienSuivi, renvoyerLienSuivi } from "@/app/actions";
 import { Commande } from "@/lib/supabase";
 
 type Client = { id: number; nom: string };
@@ -10,6 +10,7 @@ export default function CommandeActions({ commande, clients }: { commande: Comma
   const [open, setOpen] = useState(false);
   const [editOpen, setEditOpen] = useState(false);
   const [suiviCopied, setSuiviCopied] = useState(false);
+  const [emailSent, setEmailSent] = useState(false);
 
   async function partagerSuivi() {
     let token = commande.suivi_token;
@@ -57,6 +58,17 @@ export default function CommandeActions({ commande, clients }: { commande: Comma
               className="w-full text-left px-3 py-2 text-sm hover:bg-border transition-colors text-accent"
             >
               {suiviCopied ? "✓ Lien copié !" : "🔗 Lien de suivi client"}
+            </button>
+            <button
+              onClick={async () => {
+                await renvoyerLienSuivi(commande.id);
+                setEmailSent(true);
+                setTimeout(() => setEmailSent(false), 3000);
+                setOpen(false);
+              }}
+              className="w-full text-left px-3 py-2 text-sm hover:bg-border transition-colors text-accent"
+            >
+              {emailSent ? "✓ Courriel envoyé !" : "📧 Envoyer lien par courriel"}
             </button>
             <button
               onClick={() => { setEditOpen(true); setOpen(false); }}

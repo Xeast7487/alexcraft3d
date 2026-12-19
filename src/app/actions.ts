@@ -120,16 +120,109 @@ export async function creerCommande(formData: FormData) {
   const titre = formData.get("titre") as string;
   const client_id = formData.get("client_id") ? Number(formData.get("client_id")) : null;
   const notes = (formData.get("notes") as string) || "";
+  const suivi_token = crypto.randomUUID();
 
   const { data, error } = await supabase
     .from("ac3d_commandes")
-    .insert({ titre, client_id, notes, utilisateur })
+    .insert({ titre, client_id, notes, utilisateur, suivi_token })
     .select()
     .single();
 
   if (error) throw new Error(error.message);
+
+  if (client_id) {
+    const { data: client } = await supabase
+      .from("ac3d_clients")
+      .select("nom, email")
+      .eq("id", client_id)
+      .single();
+
+    if (client?.email) {
+      await envoyerEmailConfirmationCommande({
+        clientEmail: client.email,
+        clientNom: client.nom,
+        commandeTitre: titre,
+        suiviToken: suivi_token,
+      });
+    }
+  }
+
   revalidatePath("/commandes");
   redirect(`/commandes/${data.id}`);
+}
+
+async function envoyerEmailConfirmationCommande({
+  clientEmail,
+  clientNom,
+  commandeTitre,
+  suiviToken,
+}: {
+  clientEmail: string;
+  clientNom: string;
+  commandeTitre: string;
+  suiviToken: string;
+}) {
+  if (!process.env.RESEND_API_KEY) return;
+  const resend = new Resend(process.env.RESEND_API_KEY);
+  const suiviUrl = `https://alexcraft3d.vercel.app/suivi/${suiviToken}`;
+
+  try {
+    const result = await resend.emails.send({
+      from: "2F3D <info@2f3d.ca>",
+      to: clientEmail,
+      subject: `Votre commande a été créée — ${commandeTitre}`,
+      html: `
+        <div style="font-family:sans-serif;max-width:520px;margin:0 auto;background:#0f0f13;color:#e5e7eb;padding:32px;border-radius:12px">
+          <div style="display:flex;align-items:center;gap:10px;margin-bottom:24px">
+            <span style="font-size:22px;font-weight:700;color:#fdba74">2F3D</span>
+          </div>
+          <p style="margin:0 0 16px">Bonjour ${clientNom},</p>
+          <p style="margin:0 0 16px">Votre commande <strong>${commandeTitre}</strong> a été créée. Vous pouvez suivre sa progression en tout temps via le lien ci-dessous.</p>
+          <a href="${suiviUrl}" style="display:inline-block;background:#f26217;color:#fff;text-decoration:none;padding:12px 24px;border-radius:8px;font-size:14px;font-weight:600;margin-top:8px">Suivre ma commande →</a>
+          <p style="margin:20px 0 0;font-size:12px;color:#71717a">Gardez ce lien — il vous permettra de suivre l'avancement de votre commande à tout moment.</p>
+          <hr style="border:none;border-top:1px solid #27272a;margin:24px 0">
+          <p style="font-size:12px;color:#71717a;margin:0">2F3D · info@2f3d.ca</p>
+        </div>
+      `,
+    });
+    if (result.error) {
+      console.error("[Resend] Erreur confirmation commande:", JSON.stringify(result.error));
+    }
+  } catch (err) {
+    console.error("[Resend] Exception confirmation commande:", err);
+  }
+}
+
+export async function renvoyerLienSuivi(commandeId: number): Promise<void> {
+  const { data: commande } = await supabase
+    .from("ac3d_commandes")
+    .select("titre, client_id, suivi_token")
+    .eq("id", commandeId)
+    .single();
+
+  if (!commande?.client_id) return;
+
+  let token = commande.suivi_token;
+  if (!token) {
+    token = crypto.randomUUID();
+    await supabase.from("ac3d_commandes").update({ suivi_token: token }).eq("id", commandeId);
+    revalidatePath(`/commandes/${commandeId}`);
+  }
+
+  const { data: client } = await supabase
+    .from("ac3d_clients")
+    .select("nom, email")
+    .eq("id", commande.client_id)
+    .single();
+
+  if (!client?.email) return;
+
+  await envoyerEmailConfirmationCommande({
+    clientEmail: client.email,
+    clientNom: client.nom,
+    commandeTitre: commande.titre,
+    suiviToken: token,
+  });
 }
 
 export async function modifierStatutCommande(id: number, statut: string) {
