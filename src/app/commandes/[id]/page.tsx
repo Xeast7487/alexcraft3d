@@ -3,6 +3,7 @@ import { formatMontant, formatTemps, statutColor, statutLabel, formatDate, total
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import CommandeActions from "./CommandeActions";
+import InfoCodes from "./InfoCodes";
 import ItemsSection from "./ItemsSection";
 import PaiementsSection from "./PaiementsSection";
 import FournituresSection from "./FournituresSection";
@@ -42,6 +43,7 @@ export default async function CommandeDetailPage({ params }: { params: { id: str
             </Link>
           )}
           <p className="text-xs text-muted mt-0.5">Créée le {formatDate(commande.created_at)}</p>
+          <InfoCodes commandeId={id} suiviToken={commande.suivi_token ?? null} />
         </div>
         <div className="flex items-center gap-3">
           <span className={`text-xs px-3 py-1 rounded-full border ${statutColor(commande.statut)}`}>
