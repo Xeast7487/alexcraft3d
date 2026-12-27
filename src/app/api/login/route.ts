@@ -1,3 +1,4 @@
+import { issueShopSession } from "@/lib/shop-session";
 import { NextRequest, NextResponse } from "next/server";
 
 const USERS: Record<string, string | undefined> = {
@@ -22,5 +23,6 @@ export async function POST(req: NextRequest) {
     path: "/",
     maxAge: 60 * 60 * 24 * 30,
   });
+  issueShopSession(response, username.toLowerCase());
   return response;
 }

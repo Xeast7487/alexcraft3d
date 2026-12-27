@@ -56,6 +56,10 @@ const NAV = [
     ),
   },
   {
+    href: "/boutique", label: "Boutique",
+    icon: <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75"><path d="M4 7h16l1 14H3L4 7z M8 9V6a4 4 0 1 1 8 0v3"/></svg>,
+  },
+  {
     href: "/api-keys",
     label: "Clés API",
     icon: (
@@ -122,6 +126,7 @@ export default function NavWrapper({ children }: { children: React.ReactNode }) 
           </span>
           <span className="text-[10px] text-muted uppercase tracking-widest font-semibold">Admin</span>
         </Link>
+        <Link className="text-sm text-accent" href="/boutique">Boutique</Link>
         <LogoutButton compact />
       </div>
 
