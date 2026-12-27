@@ -10,7 +10,7 @@ La migration ajoute une table de produits. L’API de données accepte les lectu
 
 ## Parcours client
 
-Le navigateur utilise le client public du site via catalogue-public.js (window.cataloguePublic avec url et anon). Le panier est limité par les quantités affichées. Il ne réserve aucun stock. Les prix affichés sont indicatifs. Vérifier les quantités, le tarif et la livraison avant de confirmer tout devis. Le bouton transmet le panier au formulaire existant dans le même onglet. Le site ne débite aucun paiement et ne génère aucune instruction de virement automatique.
+Le navigateur utilise le client public du site via catalogue-public.js (window.cataloguePublic avec url et anon). Le panier seul ne réserve aucun stock. Les prix affichés sont indicatifs. Vérifier les quantités, le tarif et la livraison avant de confirmer tout devis. La boutique utilise son propre formulaire sur commandes.html#panier. Le site ne débite aucun paiement et ne génère aucune instruction de virement automatique.
 
 ## Contrôles de mise en service
 
@@ -23,4 +23,12 @@ Le navigateur utilise le client public du site via catalogue-public.js (window.c
 
 Appliquer la migration 202612270002 après celle du catalogue. Les réglages publics contiennent uniquement la ville et les tarifs par zone. Laisser la ville vide désactive le ramassage. Les zones canadiennes acceptent un code complet, ses trois premiers caractères, sa première lettre ou * par ordre de priorité. Les tarifs sont fixes par panier en cents canadiens. Sans correspondance, 2F3D confirme les frais par courriel. Aucun tarif de transporteur en direct.
 
-Le stock est partagé entre les couleurs. En mode mixte, la partie qui dépasse le stock est fabriquée sur demande. La boutique prévoit un paiement complet par Interac après confirmation. Les devis sur mesure gardent leur dépôt de 50 %. Le formulaire envoie une demande par courriel, sans créer de commande payée ni décrémenter les quantités.
+Le stock est partagé entre les couleurs. En mode mixte, la partie qui dépasse le stock est fabriquée sur demande. La boutique prévoit un paiement complet par Interac après confirmation. Les devis sur mesure gardent leur dépôt de 50 %. Le paiement reste manuel. Les commandes sont enregistrées avant paiement.
+
+## Commandes boutique
+
+Appliquer 202612270003 après les deux premières migrations. Le serveur Vercel utilise le secret boutique existant. Les commandes apparaissent sous Commandes, dans une section privée réservée aux gestionnaires de la boutique. Le bouton Actualiser recharge les 50 plus récentes. Les courriels de confirmation, les adresses complètes d’expédition et les paiements se traitent manuellement. La référence boutique est distincte du code de suivi des projets sur mesure.
+
+La route POST /api/checkout valide les champs, puis la transaction verrouille les produits par identifiant et vérifie les prix, couleurs, modes, quantités et frais. Le stock est déduit à la réception, même avant paiement. Une nouvelle tentative identique retourne la même référence. L’annulation restitue seulement le stock prélevé. Une livraison est définitive. Une annulation incompatible avec un stock devenu indéfini, une capacité dépassée ou un passage à la fabrication seule échoue sans modification. Corriger la fiche puis réessayer.
+
+Sur Hostinger, ajouter https://admin.2f3d.ca/api/checkout à connect-src dans la politique de sécurité existante. Conserver les autres directives. Déployer le panneau avant le site. Ne publier un article qu’une fois le parcours validé. Tester les transactions hors production avec node tests/orders.cjs et @electric-sql/pglite accessible dans NODE_PATH.

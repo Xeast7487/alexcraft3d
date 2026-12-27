@@ -1,3 +1,4 @@
+import ShopOrders from "./ShopOrders";
 import { supabase } from "@/lib/supabase";
 import { getCurrentUser } from "@/lib/auth";
 import Link from "next/link";
@@ -35,7 +36,7 @@ export default async function CommandesPage({
       <div className="flex items-center justify-between">
         <div>
           <h1 className="text-2xl font-bold text-white">Commandes</h1>
-          <p className="text-muted text-sm mt-1">{commandes?.length ?? 0} commande(s)</p>
+          <p className="text-muted text-sm mt-1">{commandes?.length ?? 0} commande(s) sur mesure</p>
         </div>
         <Link
           href="/commandes/new"
@@ -45,6 +46,8 @@ export default async function CommandesPage({
         </Link>
       </div>
 
+      <ShopOrders/>
+      <h2 className="font-bold">Commandes sur mesure</h2>
       <div className="flex gap-2 flex-wrap">
         {[
           { value: "tous", label: "Toutes" },

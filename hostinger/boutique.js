@@ -10,7 +10,7 @@
   const sku=id=>products.find(p=>p.id===id);
   const used=id=>cart.reduce((n,l)=>n+(l.id===id?l.qty:0),0);
   let city='',rates=[],postal='';
-  const limit=p=>['demand','hybrid'].includes(p.fulfilment)?Math.max(p.stock,999):p.stock;
+  const limit=p=>['demand','hybrid'].includes(p.fulfilment)?999:Math.min(999,p.stock);
   const availability=(p,n)=>n>p.stock?(n-p.stock)+' à fabriquer sur demande':'En stock';
   const valid=()=>/^[ABCEGHJKLMNPRSTVXY]\d[ABCEGHJKLMNPRSTVWXYZ]\d[ABCEGHJKLMNPRSTVWXYZ]\d$/.test(postal);
   const fee=()=>!ship?0:valid()?rates.find(r=>r.prefix==='*'||postal.startsWith(r.prefix))?.cents:null;
@@ -87,12 +87,20 @@
   function quote(){
     if(!cart.length||(ship?!valid():!city))return;
     const cost=fee();
-    const text=['Demande boutique 2F3D',...cart.map(l=>l.qty+' × '+sku(l.id).name+' — '+l.c+' · '+price(l.qty*sku(l.id).cents)),
+    const text=['Commande boutique 2F3D',...cart.map(l=>l.qty+' × '+sku(l.id).name+' — '+l.c+' · '+price(l.qty*sku(l.id).cents)),
       ...products.filter(p=>used(p.id)>p.stock).map(p=>p.name+' · '+availability(p,used(p.id))),
       'Articles · '+price(total()),ship?'Expédition · '+postal+' · '+(cost==null?'frais à confirmer':price(cost)):'Ramassage à '+city,
       cost==null?'Total à confirmer':'Total indicatif avant taxes · '+price(total()+cost),
       'Paiement complet par virement Interac après confirmation'].join('\n');
-    try{sessionStorage.setItem('2f3d.request',JSON.stringify({text,time:Date.now()}));location.href='commandes.html#panier'}
+    try{
+      if(cart.length>40){warning='Limite de 40 lignes par commande.';render();return}
+      const lines=cart.map(l=>({...l,cents:sku(l.id).cents,mode:sku(l.id).fulfilment}));
+      const order={lines,city:ship?'':city,postal:ship?postal:'',fee:cost??null};
+      const previous=JSON.parse(sessionStorage.getItem('2f3d.request')||'null');
+      const id=previous?.id&&JSON.stringify(previous.order)===JSON.stringify(order)?previous.id:crypto.randomUUID();
+      sessionStorage.setItem('2f3d.request',JSON.stringify({id,order,text,time:Date.now(),cart:JSON.stringify(cart)}));
+      location.href='commandes.html#panier';
+    }
     catch{warning='Stockage bloqué. Vous pouvez transmettre votre sélection à info@2f3d.ca.';render()}
   }
   const current=()=>sku(location.hash.slice(1));
@@ -156,5 +164,6 @@
       root.innerHTML='<section class="wrap admin"><h1>Boutique indisponible</h1><p class="pad">Réessayez plus tard ou décrivez votre projet dans le formulaire.</p><a class="cta" href="commandes.html#devis">Demander un devis ↗</a></section>';
     }
   }
+  addEventListener('pageshow',e=>{if(e.persisted)location.reload()});
   init();
 })();

@@ -6,7 +6,7 @@ export function middleware(req: NextRequest) {
   const { pathname } = req.nextUrl;
 
   const isPublic =
-    pathname === "/" ||
+    pathname === "/" || pathname === "/api/checkout" ||
     pathname.startsWith("/suivi") ||
     pathname.startsWith("/api/login") ||
     pathname.startsWith("/api/devis") ||
