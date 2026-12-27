@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { supabase } from "@/lib/supabase";
+import { integration as supabase } from "@/lib/admin-db";
 import { Resend } from "resend";
 
 export async function POST(req: NextRequest) {

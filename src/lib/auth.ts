@@ -1,6 +1,7 @@
 import { cookies } from "next/headers";
-
-export async function getCurrentUser(): Promise<string> {
-  const cookieStore = await cookies();
-  return cookieStore.get("ac3d_auth")?.value ?? "alex";
+import { verified } from "./session";
+export async function getCurrentUser():Promise<string>{
+  const user=await verified(cookies());
+  if(!user)throw Error("Veuillez vous reconnecter.");
+  return user;
 }

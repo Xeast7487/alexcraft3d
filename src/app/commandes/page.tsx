@@ -1,5 +1,5 @@
 import ShopOrders from "./ShopOrders";
-import { supabase } from "@/lib/supabase";
+import { supabase } from "@/lib/admin-db";
 import { getCurrentUser } from "@/lib/auth";
 import Link from "next/link";
 import CommandeRow from "./CommandeRow";

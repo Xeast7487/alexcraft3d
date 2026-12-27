@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { supabase } from "@/lib/supabase";
+import { integration as supabase } from "@/lib/admin-db";
 
 async function checkApiKey(req: NextRequest): Promise<boolean> {
   const key = req.headers.get("x-api-key");

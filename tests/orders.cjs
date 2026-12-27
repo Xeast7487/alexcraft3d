@@ -2,7 +2,7 @@
 const {PGlite}=require('@electric-sql/pglite'),assert=require('node:assert/strict'),fs=require('node:fs'),{randomUUID}=require('node:crypto')
 ;(async()=>{
  const db=new PGlite()
- await db.exec('create role anon;create role authenticated')
+ await db.exec('create role anon;create role authenticated');await require('./legacy.cjs')(db)
  const dir='supabase/migrations/'
  for(const f of fs.readdirSync(dir).filter(x=>x.startsWith('20261227000')).sort())await db.exec(fs.readFileSync(dir+f,'utf8'))
  const key=randomUUID(),a=randomUUID(),b=randomUUID()
@@ -13,9 +13,17 @@ const {PGlite}=require('@electric-sql/pglite'),assert=require('node:assert/stric
  from (values ('${a}',1,'hybrid'),('${b}',1,'stock')) t(id,n,mode);set role anon`)
  const rpc=async(op,payload)=>(await db.query('select public.ac3d_shop_orders($1,$2) as result',[op,JSON.stringify(payload)])).rows[0].result
  const stock=async id=>(await db.query('select stock from ac3d_catalogue where id=$1',[id])).rows[0].stock
+ for(const t of ['clients','api_keys','devis','fournitures','paiements','commandes','items']){
+  assert.equal((await db.query('select * from ac3d_'+t)).rows.length,0)
+  assert.equal((await db.query('delete from ac3d_'+t+' returning id')).rows.length,0)
+  await assert.rejects(db.query('insert into ac3d_'+t+'(id) values(4)'))
+ }
+ assert.equal((await db.query("select ac3d_tracking('12345678901234567890') as doc")).rows[0].doc.items.length,1)
  await assert.rejects(rpc('list',{}))
  await assert.rejects(db.query('select * from ac3d_shop_private.orders'))
  await db.query("select set_config('request.headers',$1,false)",[JSON.stringify({'x-shop-key':key})])
+ assert.equal((await db.query('select * from ac3d_commandes')).rows.length,1)
+ await db.query('insert into ac3d_devis(id) values(7)')
  const line={id:a,qty:2,c:'Noir',mode:'hybrid',cents:1800},other={...line,id:b,mode:'stock',qty:1}
  const order={id:randomUUID(),buyer:'Test',email:'test@example.org',postal:'H2X1A1',fee:850,lines:[line,other],source:'mock'}
  for(const change of [{fee:0},{lines:[{...line,cents:1}]},{lines:[{...line,c:'Rouge'}]},{lines:[line,other,other]}])

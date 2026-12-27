@@ -12,9 +12,10 @@ const SUPA_KEY = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!;
 
 async function supaFetch(path: string) {
   const res = await fetch(`${SUPA_URL}/rest/v1/${path}`, {
-    headers: { apikey: SUPA_KEY, Authorization: `Bearer ${SUPA_KEY}` },
+    headers: { "x-shop-key":process.env.SHOP_WRITE_SECRET!, apikey: SUPA_KEY, Authorization: `Bearer ${SUPA_KEY}` },
     cache: "no-store",
   });
+  if(!res.ok)throw Error("Suivi indisponible");
   return res.json();
 }
 
@@ -66,6 +67,7 @@ export default async function SuiviPage({
   params: { token: string };
   searchParams: { lang?: string };
 }) {
+  if(!/^[a-zA-Z0-9_-]{20,120}$/.test(params.token))notFound();
   const hdrs = headers();
 
   let lang: Lang = "fr";
@@ -296,7 +298,7 @@ export default async function SuiviPage({
                     {tx.pieces(totalItems)}
                   </p>
                 </div>
-                <SuiviLiveItems
+                <SuiviLiveItems token={params.token} orderId={commande.id}
                   initialItems={itemList.map((i: any) => ({
                     id: i.id,
                     nom_piece: i.nom_piece,

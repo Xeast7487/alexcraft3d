@@ -1,13 +1,8 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { createClient } from "@supabase/supabase-js";
-import Printer3DIcon from "@/components/Printer3DIcon";
 
-const supabase = createClient(
-  process.env.NEXT_PUBLIC_SUPABASE_URL!,
-  process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!
-);
+import Printer3DIcon from "@/components/Printer3DIcon";
 
 type Item = {
   id: number;
@@ -26,39 +21,28 @@ type StatusLabels = {
 };
 
 export default function SuiviLiveItems({
-  initialItems,
+  token,orderId,initialItems,
   statusLabels,
 }: {
-  initialItems: Item[];
+  token:string;orderId:number;initialItems: Item[];
   statusLabels: StatusLabels;
 }) {
   const [items, setItems] = useState<Item[]>(initialItems);
 
   useEffect(() => {
-    const ids = initialItems.map((i) => i.id);
-    if (ids.length === 0) return;
-
-    const channel = supabase
-      .channel("suivi-items-live")
-      .on(
-        "postgres_changes",
-        {
-          event: "UPDATE",
-          schema: "public",
-          table: "ac3d_items",
-          filter: `id=in.(${ids.join(",")})`,
-        },
-        (payload) => {
-          const updated = payload.new as Item;
-          setItems((prev) =>
-            prev.map((item) => (item.id === updated.id ? { ...item, ...updated } : item))
-          );
-        }
-      )
-      .subscribe();
-
-    return () => { supabase.removeChannel(channel); };
-  }, []);
+    const controller=new AbortController();
+    const timer=setInterval(async()=>{
+      if(document.hidden)return;
+      try{
+        const r=await fetch("/api/v1/order",{method:"POST",headers:{"Content-Type":"application/json"},
+          body:JSON.stringify({id:orderId,token}),cache:"no-store",signal:controller.signal});
+        if(!r.ok)return;
+        const {pieces}=await r.json();
+        setItems(pieces.map((i:Item&{nom:string})=>({...i,nom_piece:i.nom})));
+      }catch{/* keep last confirmed progress */}
+    },15000);
+    return ()=>{clearInterval(timer);controller.abort()};
+  },[orderId,token]);
 
   return (
     <div className="p-3 space-y-2">

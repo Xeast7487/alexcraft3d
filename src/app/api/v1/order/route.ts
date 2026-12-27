@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { supabase } from "@/lib/supabase";
+import { integration as supabase } from "@/lib/admin-db";
 
 // Endpoint public — authentification par suivi_token (aucune clé API requise)
 // POST /api/v1/order  { "id": 42, "token": "uuid..." }
@@ -14,7 +14,7 @@ export async function POST(req: NextRequest) {
   const commandeId = typeof body.id === "number" ? body.id : parseInt(String(body.id ?? ""));
   const token = typeof body.token === "string" ? body.token.trim() : "";
 
-  if (isNaN(commandeId) || !token) {
+  if (!Number.isSafeInteger(commandeId) || !/^[a-zA-Z0-9_-]{20,120}$/.test(token)) {
     return NextResponse.json({ error: "id et token sont requis." }, { status: 400 });
   }
 
@@ -31,7 +31,7 @@ export async function POST(req: NextRequest) {
 
   const { data: items } = await supabase
     .from("ac3d_items")
-    .select("id, nom_piece, statut, progression, grammes, prix, notes")
+    .select("id, nom_piece, statut, progression, temps_restant, en_impression, grammes, prix, notes")
     .eq("commande_id", commandeId)
     .order("id");
 
@@ -47,7 +47,7 @@ export async function POST(req: NextRequest) {
       id: item.id,
       nom: item.nom_piece,
       statut: item.statut,
-      progression: item.progression,
+      progression: item.progression, temps_restant:item.temps_restant, en_impression:item.en_impression,
       grammes: item.grammes,
       prix: item.prix,
       notes: item.notes,

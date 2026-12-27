@@ -1,3 +1,4 @@
+import { issueSession } from "@/lib/session";
 import { issueShopSession } from "@/lib/shop-session";
 import { NextRequest, NextResponse } from "next/server";
 
@@ -10,6 +11,7 @@ const USERS: Record<string, string | undefined> = {
 export async function POST(req: NextRequest) {
   const { username, password } = await req.json();
 
+  if(typeof username!=="string"||typeof password!=="string"||!Object.prototype.hasOwnProperty.call(USERS,username.toLowerCase()))return NextResponse.json({error:"Unauthorized"},{status:401});
   const expected = USERS[username?.toLowerCase()];
   if (!expected || password !== expected) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
@@ -23,6 +25,7 @@ export async function POST(req: NextRequest) {
     path: "/",
     maxAge: 60 * 60 * 24 * 30,
   });
+  await issueSession(response,username.toLowerCase());
   issueShopSession(response, username.toLowerCase());
   return response;
 }

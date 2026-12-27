@@ -1,15 +1,13 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { supabase } from "@/lib/supabase";
+import { getCurrentUser } from "@/lib/auth";
+import { supabase } from "@/lib/admin-db";
 import { redirect } from "next/navigation";
-import { cookies } from "next/headers";
+
 import { Resend } from "resend";
 
-async function getUser(): Promise<string> {
-  const store = await cookies();
-  return store.get("ac3d_auth")?.value ?? "alex";
-}
+
 
 const STATUT_LABEL: Record<string, string> = {
   a_imprimer: "À imprimer",
@@ -78,7 +76,8 @@ async function envoyerEmailStatut({
 // ── CLIENTS ──────────────────────────────────────────────────────────────────
 
 export async function creerClient(formData: FormData) {
-  const utilisateur = await getUser();
+  await getCurrentUser();
+  const utilisateur = await getCurrentUser();
   const nom = formData.get("nom") as string;
   const email = (formData.get("email") as string) || "";
   const telephone = (formData.get("telephone") as string) || "";
@@ -97,6 +96,7 @@ export async function creerClient(formData: FormData) {
 }
 
 export async function modifierClient(id: number, formData: FormData) {
+  await getCurrentUser();
   const nom = formData.get("nom") as string;
   const email = (formData.get("email") as string) || "";
   const telephone = (formData.get("telephone") as string) || "";
@@ -108,6 +108,7 @@ export async function modifierClient(id: number, formData: FormData) {
 }
 
 export async function supprimerClient(id: number) {
+  await getCurrentUser();
   await supabase.from("ac3d_clients").delete().eq("id", id);
   revalidatePath("/clients");
   redirect("/clients");
@@ -116,7 +117,8 @@ export async function supprimerClient(id: number) {
 // ── COMMANDES ────────────────────────────────────────────────────────────────
 
 export async function creerCommande(formData: FormData) {
-  const utilisateur = await getUser();
+  await getCurrentUser();
+  const utilisateur = await getCurrentUser();
   const titre = formData.get("titre") as string;
   const client_id = formData.get("client_id") ? Number(formData.get("client_id")) : null;
   const notes = (formData.get("notes") as string) || "";
@@ -194,6 +196,7 @@ async function envoyerEmailConfirmationCommande({
 }
 
 export async function renvoyerLienSuivi(commandeId: number): Promise<void> {
+  await getCurrentUser();
   const { data: commande } = await supabase
     .from("ac3d_commandes")
     .select("titre, client_id, suivi_token")
@@ -226,6 +229,7 @@ export async function renvoyerLienSuivi(commandeId: number): Promise<void> {
 }
 
 export async function modifierStatutCommande(id: number, statut: string) {
+  await getCurrentUser();
   await supabase.from("ac3d_commandes").update({ statut }).eq("id", id);
   revalidatePath(`/commandes/${id}`);
   revalidatePath("/commandes");
@@ -256,6 +260,7 @@ export async function modifierStatutCommande(id: number, statut: string) {
 }
 
 export async function modifierCommande(id: number, formData: FormData) {
+  await getCurrentUser();
   const titre = formData.get("titre") as string;
   const client_id = formData.get("client_id") ? Number(formData.get("client_id")) : null;
   const notes = (formData.get("notes") as string) || "";
@@ -266,6 +271,7 @@ export async function modifierCommande(id: number, formData: FormData) {
 }
 
 export async function supprimerCommande(id: number) {
+  await getCurrentUser();
   await supabase.from("ac3d_commandes").delete().eq("id", id);
   revalidatePath("/commandes");
   redirect("/commandes");
@@ -274,6 +280,7 @@ export async function supprimerCommande(id: number) {
 // ── ITEMS ────────────────────────────────────────────────────────────────────
 
 export async function ajouterItem(commande_id: number, formData: FormData) {
+  await getCurrentUser();
   const nom_piece = formData.get("nom_piece") as string;
   const grammes = Number(formData.get("grammes")) || 0;
   const temps_heures = Number(formData.get("temps_heures")) || 0;
@@ -298,6 +305,7 @@ export async function ajouterItem(commande_id: number, formData: FormData) {
 }
 
 export async function modifierItem(id: number, commande_id: number, formData: FormData) {
+  await getCurrentUser();
   const nom_piece = formData.get("nom_piece") as string;
   const grammes = Number(formData.get("grammes")) || 0;
   const temps_heures = Number(formData.get("temps_heures")) || 0;
@@ -320,6 +328,7 @@ export async function modifierItem(id: number, commande_id: number, formData: Fo
 }
 
 export async function modifierStatutItem(id: number, commande_id: number, statut: string) {
+  await getCurrentUser();
   await supabase.from("ac3d_items").update({ statut }).eq("id", id);
   revalidatePath(`/commandes/${commande_id}`);
 
@@ -356,17 +365,20 @@ export async function modifierStatutItem(id: number, commande_id: number, statut
 }
 
 export async function supprimerItem(id: number, commande_id: number) {
+  await getCurrentUser();
   await supabase.from("ac3d_items").delete().eq("id", id);
   revalidatePath(`/commandes/${commande_id}`);
 }
 
 export async function demarrerImpression(id: number, commande_id: number) {
+  await getCurrentUser();
   await supabase.from("ac3d_items").update({ en_impression: false }).eq("en_impression", true);
   await supabase.from("ac3d_items").update({ en_impression: true, progression: 0, statut: "en_cours" }).eq("id", id);
   revalidatePath(`/commandes/${commande_id}`);
 }
 
 export async function arreterImpression(id: number, commande_id: number) {
+  await getCurrentUser();
   await supabase.from("ac3d_items").update({ en_impression: false }).eq("id", id);
   revalidatePath(`/commandes/${commande_id}`);
 }
@@ -374,6 +386,7 @@ export async function arreterImpression(id: number, commande_id: number) {
 // ── PAIEMENTS ────────────────────────────────────────────────────────────────
 
 export async function ajouterPaiement(commande_id: number, formData: FormData) {
+  await getCurrentUser();
   const montant = Number(formData.get("montant"));
   const note = (formData.get("note") as string) || "";
 
@@ -391,6 +404,7 @@ export async function ajouterPaiement(commande_id: number, formData: FormData) {
 }
 
 export async function supprimerPaiement(id: number, commande_id: number) {
+  await getCurrentUser();
   await supabase.from("ac3d_paiements").delete().eq("id", id);
 
   const { data: paiements } = await supabase
@@ -407,7 +421,8 @@ export async function supprimerPaiement(id: number, commande_id: number) {
 // ── FOURNITURES ──────────────────────────────────────────────────────────────
 
 export async function ajouterFourniture(formData: FormData) {
-  const utilisateur = await getUser();
+  await getCurrentUser();
+  const utilisateur = await getCurrentUser();
   const description = formData.get("description") as string;
   const fournisseur = (formData.get("fournisseur") as string) || "";
   const montant = Number(formData.get("montant")) || 0;
@@ -435,11 +450,13 @@ export async function ajouterFourniture(formData: FormData) {
 }
 
 export async function toggleFourniturefacturee(id: number, estFacture: boolean) {
+  await getCurrentUser();
   await supabase.from("ac3d_fournitures").update({ est_facture: !estFacture }).eq("id", id);
   revalidatePath("/fournitures");
 }
 
 export async function supprimerFourniture(id: number) {
+  await getCurrentUser();
   await supabase.from("ac3d_fournitures").delete().eq("id", id);
   revalidatePath("/fournitures");
 }
@@ -447,6 +464,7 @@ export async function supprimerFourniture(id: number) {
 // ── SUIVI CLIENT ──────────────────────────────────────────────────────────────
 
 export async function genererLienSuivi(commandeId: number): Promise<string> {
+  await getCurrentUser();
   const token = crypto.randomUUID();
   await supabase.from("ac3d_commandes").update({ suivi_token: token }).eq("id", commandeId);
   revalidatePath(`/commandes/${commandeId}`);
@@ -456,17 +474,20 @@ export async function genererLienSuivi(commandeId: number): Promise<string> {
 // ── DEVIS ─────────────────────────────────────────────────────────────────────
 
 export async function modifierStatutDevis(id: number, statut: string) {
+  await getCurrentUser();
   await supabase.from("ac3d_devis").update({ statut }).eq("id", id);
   revalidatePath("/devis");
 }
 
 export async function supprimerDevis(id: number) {
+  await getCurrentUser();
   await supabase.from("ac3d_devis").delete().eq("id", id);
   revalidatePath("/devis");
 }
 
 export async function convertirDevisEnCommande(devisId: number) {
-  const utilisateur = await getUser();
+  await getCurrentUser();
+  const utilisateur = await getCurrentUser();
 
   const { data: devis } = await supabase
     .from("ac3d_devis")

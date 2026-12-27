@@ -1,4 +1,4 @@
-import { supabase } from "@/lib/supabase";
+import { supabase } from "@/lib/admin-db";
 import { creerCommande } from "@/app/actions";
 import { getCurrentUser } from "@/lib/auth";
 import Link from "next/link";

@@ -1,34 +1,13 @@
-import { NextRequest, NextResponse } from "next/server";
-
-const PUBLIC_PATHS = ["/", "/login", "/suivi", "/api/login", "/api/devis"];
-
-export function middleware(req: NextRequest) {
-  const { pathname } = req.nextUrl;
-
-  const isPublic =
-    pathname === "/" || pathname === "/api/checkout" ||
-    pathname.startsWith("/suivi") ||
-    pathname.startsWith("/api/login") ||
-    pathname.startsWith("/api/devis") ||
-    pathname.startsWith("/api/v1") ||
-    pathname.startsWith("/login") ||
-    pathname.startsWith("/_next") ||
-    pathname.startsWith("/favicon") ||
-    pathname.startsWith("/manifest") ||
-    /\.(jpg|jpeg|png|svg|ico|webp|webmanifest|json)$/.test(pathname);
-
-  if (isPublic) return NextResponse.next();
-
-  const auth = req.cookies.get("ac3d_auth")?.value;
-  if (!auth) {
-    const loginUrl = req.nextUrl.clone();
-    loginUrl.pathname = "/login";
-    return NextResponse.redirect(loginUrl);
+import {NextResponse,NextRequest} from "next/server";
+import {verified} from "./lib/session";
+export async function middleware(req:NextRequest){
+  const p=req.nextUrl.pathname;
+  if(["/","/login","/api/login","/api/logout","/api/devis","/api/checkout","/api/chat","/api/readiness","/manifest.webmanifest","/icon.jpg"].includes(p)||
+    p.startsWith("/suivi/")||p.startsWith("/api/v1/"))return NextResponse.next();
+  if(!await verified(req.cookies)){
+    if(p.startsWith("/api/"))return NextResponse.json({error:"Reconnectez-vous."},{status:403});
+    return NextResponse.redirect(new URL("/login",req.url));
   }
-
   return NextResponse.next();
 }
-
-export const config = {
-  matcher: ["/((?!_next/static|_next/image|favicon.ico).*)"],
-};
+export const config={matcher:["/((?!_next/static|_next/image|favicon.ico).*)"]};

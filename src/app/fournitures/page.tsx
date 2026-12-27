@@ -1,4 +1,4 @@
-import { supabase } from "@/lib/supabase";
+import { supabase } from "@/lib/admin-db";
 import { getCurrentUser } from "@/lib/auth";
 import { formatMontant } from "@/lib/utils";
 import AddFournitureForm from "./AddFournitureForm";

@@ -1,4 +1,4 @@
-import { supabase } from "@/lib/supabase";
+import { supabase } from "@/lib/admin-db";
 import { formatMontant, formatTemps, statutColor, statutLabel, formatDate, totalCommande } from "@/lib/utils";
 import Link from "next/link";
 import { notFound } from "next/navigation";

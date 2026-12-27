@@ -1,4 +1,4 @@
-import { supabase } from "@/lib/supabase";
+import { supabase } from "@/lib/admin-db";
 import DevisCard from "./DevisCard";
 
 export const dynamic = "force-dynamic";

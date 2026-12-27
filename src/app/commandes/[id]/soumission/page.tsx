@@ -1,5 +1,5 @@
 import Image from "next/image";
-import { supabase } from "@/lib/supabase";
+import { supabase } from "@/lib/admin-db";
 import { formatMontant, formatTemps, totalCommande } from "@/lib/utils";
 import { notFound } from "next/navigation";
 import PrintButton from "./PrintButton";
