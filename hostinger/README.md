@@ -32,3 +32,9 @@ Appliquer 202612270003 après les deux premières migrations. Le serveur Vercel 
 La route POST /api/checkout valide les champs, puis la transaction verrouille les produits par identifiant et vérifie les prix, couleurs, modes, quantités et frais. Le stock est déduit à la réception, même avant paiement. Une nouvelle tentative identique retourne la même référence. L’annulation restitue seulement le stock prélevé. Une livraison est définitive. Une annulation incompatible avec un stock devenu indéfini, une capacité dépassée ou un passage à la fabrication seule échoue sans modification. Corriger la fiche puis réessayer.
 
 Sur Hostinger, ajouter https://admin.2f3d.ca/api/checkout à connect-src dans la politique de sécurité existante. Conserver les autres directives. Déployer le panneau avant le site. Ne publier un article qu’une fois le parcours validé. Tester les transactions hors production avec node tests/orders.cjs et @electric-sql/pglite accessible dans NODE_PATH.
+
+## Suivi et assistant
+
+Le fichier suivi.js contient le bloc à intégrer dans app.js sur la page de commandes. Le suivi utilise la fonction ac3d_tracking avec le code complet transmis par POST. Garder le numéro de version du script dans commandes.html.
+
+Le script assistant-3d.js fournit les réponses fréquentes sans clé. Ajouter https://admin.2f3d.ca/api/chat à connect-src. Le propriétaire peut activer la sélection de réponses par Claude dans Assistant 3D. La clé est chiffrée et dépend de SHOP_WRITE_SECRET. La réenregistrer en cas de rotation du secret. Les messages ne sont pas stockés en base. Les compteurs journaliers comptent les tentatives admises, y compris en cas d’erreur du fournisseur.

@@ -60,6 +60,10 @@ const NAV = [
     icon: <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75"><path d="M4 7h16l1 14H3L4 7z M8 9V6a4 4 0 1 1 8 0v3"/></svg>,
   },
   {
+    href: "/assistant",label:"Assistant 3D",
+    icon:<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75"><path d="M3 3h18v14H9l-6 4zM7 8h10M7 12h7"/></svg>
+  },
+  {
     href: "/api-keys",
     label: "Clés API",
     icon: (
@@ -127,6 +131,7 @@ export default function NavWrapper({ children }: { children: React.ReactNode }) 
           <span className="text-[10px] text-muted uppercase tracking-widest font-semibold">Admin</span>
         </Link>
         <Link className="text-sm text-accent" href="/boutique">Boutique</Link>
+        <Link href="/assistant" className="text-xs text-accent">Chat IA</Link>
         <LogoutButton compact />
       </div>
 

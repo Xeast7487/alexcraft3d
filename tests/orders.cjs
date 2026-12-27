@@ -19,6 +19,7 @@ const {PGlite}=require('@electric-sql/pglite'),assert=require('node:assert/stric
   await assert.rejects(db.query('insert into ac3d_'+t+'(id) values(4)'))
  }
  assert.equal((await db.query("select ac3d_tracking('12345678901234567890') as doc")).rows[0].doc.items.length,1)
+ await assert.rejects(db.query("select ac3d_assistant('status','{}')"))
  await assert.rejects(rpc('list',{}))
  await assert.rejects(db.query('select * from ac3d_shop_private.orders'))
  await db.query("select set_config('request.headers',$1,false)",[JSON.stringify({'x-shop-key':key})])
@@ -51,5 +52,12 @@ const {PGlite}=require('@electric-sql/pglite'),assert=require('node:assert/stric
  await rpc('place',demand)
  await rpc('change',{...cancel,id:demand.id})
  assert.equal(await stock(b),0)
+ const ai=async(op,payload={})=>(await db.query('select ac3d_assistant($1,$2) as v',[op,JSON.stringify(payload)])).rows[0].v
+ assert.equal((await ai('reserve')).error,'off')
+ const status=await ai('save',{enabled:true,cipher:'fixture',limit:1})
+ assert(!status.cipher&&status.enabled)
+ assert.equal((await ai('reserve',{source:'x'.repeat(64)})).cipher,'fixture')
+ assert.equal((await ai('reserve',{source:'y'.repeat(64)})).error,'limit')
+ assert.equal((await ai('save',{remove:true,enabled:false,limit:50})).configured,false)
  console.log('SQL OK');await db.close()
 })().catch(e=>{console.error(e.message,e.where,e.stack?.slice(0,250));process.exitCode=1})
