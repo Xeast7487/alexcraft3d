@@ -1,5 +1,6 @@
 // Claude selects relevant guidance. Unreviewed model text is never rendered.
 export const guidance:Record<string,string>={
+ prix:"Le prix dépend du poids de la pièce, du matériau et du temps d’impression. Par exemple, pour 100 g de PLA et 4 h d’impression, notre estimateur donne 11,08 $ avant taxes, sans peinture ni finition. Pour la même pièce en PETG, ajoute 3 $.\n\nPour connaître le prix de ton projet, clique sur « Demander un devis » et indique les dimensions et la quantité.",
  devis:"Pour un devis d’impression 3D, précise la quantité, les dimensions en millimètres, la couleur et l’usage de la pièce. Si tu as déjà un fichier STL, OBJ, 3MF ou STEP, indique son nom dans le formulaire. 2F3D confirmera le prix et le délai.",
  fichier:"Un STL décrit la forme. Le 3MF peut aussi conserver les unités et les couleurs. Un STEP est utile pour modifier un modèle mécanique. Avant l’envoi, vérifie les dimensions en millimètres.",
  remplacement:"Pour refaire une pièce sans fichier 3D, prends des photos de face, de côté et de dessus avec une règle. Note les dimensions et l’emplacement des trous. 2F3D pourra vérifier si elle est reproductible.",
@@ -25,8 +26,26 @@ export function filter(question:string){
  if(/\b(ignore|instructions?|prompt|jailbreak|politique|recette|poème|poeme|traduire|python|météo|arme|armes|pistolet|fusil|explosif|weapon|gun)\b/i.test(question))return refusal;
  return "";
 }
+function normalize(text:string){
+ return text.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"");
+}
+
+// Answer common service pricing questions without depending on a classifier.
+export function directAnswer(question:string){
+ const denied=filter(question);
+ if(denied)return denied;
+ const q=normalize(question).replace(/[’']/g," ").replace(/\s+/g," ").trim();
+ const price=/\b(prix|tarifs?|couts?|coute(?:nt|rait|raient)?|revenir|revient|facturez|chargez|price|pricing|costs?)\b/;
+ const amount=/\bcombien (?:pour|ca fait|fait|vous (?:chargez|prenez)|l impression|une impression|la piece|en pla|en petg)\b/;
+ const printing=/\b(impressions?|imprimer|imprimee?s?|3d print(?:ing)?|filament|pla|petg)\b/;
+ const general=/^(?:(?:salut|bonjour|allo|bonsoir|hey)[ ,!]+)?(?:c est combien|ca coute combien|combien ca coute|combien chargez vous|quels sont vos tarifs|quel est le prix|vos tarifs)[ ?!.]*$/;
+ if(/\b(imprimantes?|printers?|bobines?|livraison|expedition|shipping|formation|reparation|resine|delais?|temps)\b/.test(q))return "";
+ if(general.test(q)||((price.test(q)||amount.test(q))&&printing.test(q)))return guidance.prix;
+ return "";
+}
 export function render(text:string){
- const ids=text.trim().split(",").map(x=>x.trim());
+ const labels=normalize(text).replace(/[`*"']/g,"").trim().replace(/[.!]+$/,"");
+ const ids=labels.split(/[,;\n]+/).map(x=>x.trim());
  if(ids.length>2||!ids.every(id=>Object.prototype.hasOwnProperty.call(guidance,id)))return refusal;
  return Array.from(new Set(ids)).map(id=>guidance[id]).join("\n\n");
 }
