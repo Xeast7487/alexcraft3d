@@ -52,10 +52,14 @@ const {PGlite}=require('@electric-sql/pglite'),assert=require('node:assert/stric
  await rpc('place',demand)
  await rpc('change',{...cancel,id:demand.id})
  assert.equal(await stock(b),0)
+ const body=(await db.query("select prosrc from pg_proc where oid='public.ac3d_assistant(text,jsonb)'::regprocedure")).rows[0].prosrc
+ assert.match(body,/update ac3d_shop_private[.]assistant set[^;]*where singleton is true/i)
  const ai=async(op,payload={})=>(await db.query('select ac3d_assistant($1,$2) as v',[op,JSON.stringify(payload)])).rows[0].v
  assert.equal((await ai('reserve')).error,'off')
  const status=await ai('save',{enabled:true,cipher:'fixture',limit:1})
  assert(!status.cipher&&status.enabled)
+ assert.equal((await ai('save',{enabled:false,limit:1})).configured,true)
+ assert.equal((await ai('save',{enabled:true,limit:1})).enabled,true)
  assert.equal((await ai('reserve',{source:'x'.repeat(64)})).cipher,'fixture')
  assert.equal((await ai('reserve',{source:'y'.repeat(64)})).error,'limit')
  assert.equal((await ai('save',{remove:true,enabled:false,limit:50})).configured,false)
